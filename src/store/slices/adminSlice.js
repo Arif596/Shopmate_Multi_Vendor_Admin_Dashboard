@@ -19,6 +19,9 @@ export const adminSlice = createSlice({
     revenueGrowth: "",
     newUserThisMonth: 0,
     currentMonthSale: 0,
+    // platform earnings (subscriptions + commission)
+    earnings: null,
+    earningsLoading: false,
   },
   reducers: {
     getAllUserRequest(state) {
@@ -90,6 +93,16 @@ export const adminSlice = createSlice({
     },
     updateUserFailed(state) {
       state.loading = false;
+    },
+    earningsRequest(state) {
+      state.earningsLoading = true;
+    },
+    earningsSuccess(state, action) {
+      state.earningsLoading = false;
+      state.earnings = action.payload;
+    },
+    earningsFailed(state) {
+      state.earningsLoading = false;
     },
   },
 });
@@ -163,6 +176,43 @@ export const updateUser = (userId, values, page) => async (dispatch) => {
   } catch (error) {
     dispatch(adminSlice.actions.updateUserFailed());
     toast.error(error.response?.data?.message || "Failed to update user");
+  }
+};
+
+/* ---------- Platform earnings & vendor management ---------- */
+export const fetchPlatformEarnings = () => async (dispatch) => {
+  dispatch(adminSlice.actions.earningsRequest());
+  try {
+    const res = await axiosInstance.get("/admin-market/earnings");
+    dispatch(adminSlice.actions.earningsSuccess(res.data));
+  } catch (error) {
+    dispatch(adminSlice.actions.earningsFailed());
+    toast.error(error.response?.data?.message || "Failed to load platform earnings");
+  }
+};
+
+// plan: "starter" | "growth" | "pro", months: 1-12 (free, given by admin)
+export const setVendorPlan = (vendorId, plan, months = 1) => async (dispatch) => {
+  try {
+    const res = await axiosInstance.patch(`/admin-market/vendors/${vendorId}/plan`, { plan, months });
+    toast.success(res.data?.message || "Plan updated");
+    dispatch(fetchPlatformEarnings());
+    return true;
+  } catch (error) {
+    toast.error(error.response?.data?.message || "Failed to update plan");
+    return false;
+  }
+};
+
+export const setVendorSuspended = (vendorId, suspended) => async (dispatch) => {
+  try {
+    const res = await axiosInstance.patch(`/admin-market/vendors/${vendorId}/suspend`, { suspended });
+    toast.success(res.data?.message || (suspended ? "Vendor suspended" : "Vendor reactivated"));
+    dispatch(fetchPlatformEarnings());
+    return true;
+  } catch (error) {
+    toast.error(error.response?.data?.message || "Failed to update vendor");
+    return false;
   }
 };
 

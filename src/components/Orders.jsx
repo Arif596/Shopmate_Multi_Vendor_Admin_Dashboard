@@ -1,4 +1,21 @@
 import React, { useEffect, useState } from "react";
+import {
+  Clock,
+  Truck,
+  XCircle,
+  CheckCircle2,
+  Package,
+  PackageOpen,
+  Trash2,
+  User,
+  Phone,
+  MapPin,
+  ShoppingCart,
+  ImageOff,
+  Store,
+  CalendarDays,
+} from "lucide-react";
+import { axiosInstance } from "../lib/axios";
 import { useDispatch, useSelector } from "react-redux";
 import Header from "./Header";
 import {
@@ -12,43 +29,60 @@ const statusConfig = {
     text: "text-amber-600",
     bg: "bg-amber-100",
     border: "border-amber-200",
-    icon: "⏳",
+    icon: Clock,
   },
   Shipped: {
     text: "text-blue-600",
     bg: "bg-blue-100",
     border: "border-blue-200",
-    icon: "🚚",
+    icon: Truck,
   },
   Cancelled: {
     text: "text-red-600",
     bg: "bg-red-100",
     border: "border-red-200",
-    icon: "✕",
+    icon: XCircle,
   },
   Delivered: {
     text: "text-green-600",
     bg: "bg-green-100",
     border: "border-green-200",
-    icon: "✓",
+    icon: CheckCircle2,
   },
 };
 
 const StatusBadge = ({ status }) => {
   const cfg = statusConfig[status] || statusConfig.Processing;
+  const Icon = cfg.icon;
   return (
     <span
       className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${cfg.text} ${cfg.bg} ${cfg.border}`}
     >
-      <span>{cfg.icon}</span>
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {status}
     </span>
   );
 };
 
+const formatRs = (n) => `Rs ${Number(n || 0).toLocaleString("en-PK")}`;
+
 const Orders = () => {
   const dispatch = useDispatch();
   const { orders, loading } = useSelector((state) => state.order);
+  const [sellers, setSellers] = useState({}); // product_id -> store name
+
+  useEffect(() => {
+    axiosInstance
+      .get("/admin-market/product-sellers")
+      .then(({ data }) =>
+        setSellers(
+          Object.fromEntries(
+            (data.sellers || []).map((s) => [s.product_id, s.role === "Vendor" ? s.store_name : "Shop Mate"]),
+          ),
+        ),
+      )
+      .catch(() => {});
+  }, []);
 
   const [selectedStatus, setSelectedStatus] = useState({});
   const [filterByStatus, setFilterByStatus] = useState("All");
@@ -162,7 +196,7 @@ const Orders = () => {
               {/* Orders List */}
               {filteredOrder?.length === 0 ? (
                 <div className="text-center py-20">
-                  <p className="text-5xl mb-3">📦</p>
+                  <PackageOpen className="mx-auto mb-3 h-12 w-12 text-gray-300" aria-hidden="true" />
                   <p className="text-base font-semibold text-gray-500">
                     No orders found
                   </p>
@@ -179,7 +213,7 @@ const Orders = () => {
                     {/* Card Top */}
                     <div className="flex items-center justify-between flex-wrap gap-3 px-5 py-2.5 bg-gray-50 border-b border-gray-100">
                       <span className="font-mono text-xs font-medium text-gray-400 bg-gray-100 px-3 py-1 rounded-md">
-                        #{order.id}
+                        #{String(order.id).slice(0, 8)}
                       </span>
                       <StatusBadge status={order.order_status} />
                     </div>
@@ -199,8 +233,9 @@ const Orders = () => {
                           <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
                             Placed At
                           </p>
-                          <p className="text-sm font-semibold text-gray-800">
-                            {new Date(order.created_at).toLocaleString()}
+                          <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                            <CalendarDays className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+                            {new Date(order.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                           </p>
                         </div>
                         <div>
@@ -208,7 +243,7 @@ const Orders = () => {
                             Total Amount
                           </p>
                           <p className="text-base font-bold text-green-600 font-mono">
-                            ${order.total_price}
+                            {formatRs(order.total_price)}
                           </p>
                         </div>
                       </div>
@@ -236,7 +271,7 @@ const Orders = () => {
                           }
                           className="flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-500 text-sm font-semibold rounded-lg hover:bg-red-500 hover:text-white hover:border-red-500 transition-all duration-150"
                         >
-                          🗑 Delete
+                          <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete
                         </button>
                       </div>
                     </div>
@@ -245,7 +280,7 @@ const Orders = () => {
                     <div className="mx-5 mb-5 rounded-xl border border-indigo-100 bg-indigo-50/50 overflow-hidden">
                       {/* Section Header */}
                       <div className="flex items-center gap-2 px-4 py-2.5 bg-indigo-100/60 border-b border-indigo-100">
-                        <span className="text-sm">📦</span>
+                        <Package className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                         <p className="text-xs font-bold text-indigo-600 uppercase tracking-widest">
                           Shipping Info
                         </p>
@@ -256,7 +291,7 @@ const Orders = () => {
                         {/* Name */}
                         <div className="flex items-start gap-2.5">
                           <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <span className="text-xs">👤</span>
+                            <User className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                           </div>
                           <div>
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
@@ -271,7 +306,7 @@ const Orders = () => {
                         {/* Phone */}
                         <div className="flex items-start gap-2.5">
                           <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <span className="text-xs">📞</span>
+                            <Phone className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                           </div>
                           <div>
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
@@ -286,7 +321,7 @@ const Orders = () => {
                         {/* Address */}
                         <div className="flex items-start gap-2.5">
                           <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <span className="text-xs">📍</span>
+                            <MapPin className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                           </div>
                           <div>
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
@@ -313,7 +348,7 @@ const Orders = () => {
                           return (
                             <div className="col-span-1 sm:col-span-3 mt-3 pt-3 border-t border-indigo-100">
                               <p className="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                                <span>🛒</span> Order Items
+                                <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" /> Order Items
                                 <span className="bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-full text-xs font-bold">
                                   {items.length}
                                 </span>
@@ -338,8 +373,8 @@ const Orders = () => {
                                         }}
                                       />
                                     ) : (
-                                      <div className="w-14 h-14 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center flex-shrink-0 text-2xl">
-                                        📷
+                                      <div className="w-14 h-14 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center flex-shrink-0 text-gray-400">
+                                        <ImageOff className="h-5 w-5" aria-hidden="true" />
                                       </div>
                                     )}
 
@@ -348,15 +383,21 @@ const Orders = () => {
                                       <p className="text-sm font-semibold text-gray-800 truncate leading-tight">
                                         {item.title || item.name || "Product"}
                                       </p>
+                                      {sellers[item.product_id] && (
+                                        <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
+                                          <Store className="h-3 w-3" aria-hidden="true" /> Sold by{" "}
+                                          <span className="font-medium text-gray-700">{sellers[item.product_id]}</span>
+                                        </p>
+                                      )}
                                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                                         <span className="text-xs bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded-full font-semibold">
                                           Qty: {item.quantity}
                                         </span>
                                         <span className="text-xs text-gray-400">
-                                          ${item.price} × {item.quantity}
+                                          {formatRs(item.price)} × {item.quantity}
                                         </span>
                                         <span className="text-xs font-bold text-green-600 bg-green-50 border border-green-100 px-2 py-0.5 rounded-full">
-                                          ${item.quantity * item.price}
+                                          {formatRs(item.quantity * item.price)}
                                         </span>
                                       </div>
                                     </div>
@@ -399,8 +440,8 @@ const Orders = () => {
             className="bg-white rounded-2xl p-8 max-w-sm w-11/12 text-center shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">
-              🗑
+            <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600">
+              <Trash2 className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-gray-900 mb-2">
               Delete Order?

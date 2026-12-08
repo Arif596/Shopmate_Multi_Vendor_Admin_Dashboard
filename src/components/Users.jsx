@@ -1,109 +1,3 @@
-// import React, { useEffect, useState } from "react";
-// import avatar from "../assets/avatar.jpg";
-// import { useDispatch, useSelector } from "react-redux";
-// import Header from "./Header";
-// import { DeleteUser, fetchAllUsers } from "../store/slices/adminSlice";
-
-// const Users = () => {
-//   const [page, setPage] = useState(1);
-//   const { loading, users, totalUsers } = useSelector((state) => state.admin);
-//   const dispatch = useDispatch();
-//   const [maxPage, setMaxPage] = useState(null);
-
-//   useEffect(() => {
-//     dispatch(fetchAllUsers(page)); // ✅ FIX: page pass kiya
-//   }, [dispatch, page]);
-
-//   useEffect(() => {
-//     if (totalUsers !== undefined) {
-//       const newMax = Math.ceil(totalUsers / 10);
-//       setMaxPage(newMax || 1);
-//     }
-//   }, [totalUsers]);
-
-//   useEffect(() => {
-//     if (maxPage && page > maxPage) {
-//       setPage(maxPage);
-//     }
-//   }, [maxPage, page]);
-
-//   const handleDeleteUser = (id) => {
-//     if (totalUsers === 11) setMaxPage(1);
-//     dispatch(DeleteUser(id, page));
-//   };
-
-//   return (
-//     <>
-//       <main className="p-[10px] w-full">
-//         <div className="flex-1 md:p-6">
-//           <Header />
-//           <h1 className="text-2xl font-bold">All Users</h1>
-//           <p className="text-sm text-gray-600 mb-6">Manage All Your website's Users</p>
-
-//           <div className="p-4 sm:p-8 bg-gray-50 min-h-screen">
-//             <div className={`overflow-x-auto rounded-lg ${loading ? "p-10" : users && users.length > 0 ? "shadow-lg" : ""}`}>
-//               {loading ? (
-//                 <div className="flex justify-center items-center py-20">
-//                   <div className="w-14 h-14 border-4 border-blue-500 border-r-transparent rounded-full animate-spin" />
-//                 </div>
-//               ) : users && users.length > 0 ? (
-//                 <>
-//                   <table className="min-w-full bg-white border border-gray-200 rounded-lg overflow-hidden">
-//                     <thead className="bg-blue-100 text-gray-700">
-//                       <tr>
-//                         <th className="py-3 px-4 text-left">Avatar</th>
-//                         <th className="py-3 px-4 text-left">Name</th>
-//                         <th className="py-3 px-4 text-left">Email</th>
-//                         <th className="py-3 px-4 text-left">Registered On</th>
-//                         <th className="py-3 px-4 text-left">Action</th>
-//                       </tr>
-//                     </thead>
-//                     <tbody>
-//                       {users.map((user, index) => (
-//                         <tr key={user._id || index} className="border-t hover:bg-gray-50 transition-colors">
-//                           <td className="py-3 px-4">
-//                             <img className="w-10 h-10 rounded-full object-cover" src={user?.avatar?.url || avatar} alt={user?.name || "avatar"} />
-//                           </td>
-//                           <td className="px-3 py-4">{user?.name}</td>
-//                           <td className="px-3 py-4">{user?.email}</td>
-//                           <td className="px-3 py-4">{new Date(user?.createdAt || user?.created_at).toLocaleDateString()}</td>
-//                           <td className="px-3 py-4">
-//                            <button
-//                               className="text-white rounded-md cursor-pointer px-3 py-2 font-semibold bg-red-500 hover:bg-red-600 active:scale-95 transition-all"
-//                               onClick={() => handleDeleteUser(user.id)}
-//                             >
-//                               Delete
-//                             </button>
-//                           </td>
-//                         </tr>
-//                       ))}
-//                     </tbody>
-//                   </table>
-
-//                   {maxPage > 1 && (
-//                     <div className="flex items-center justify-center gap-2 mt-6 mb-5">
-//                       <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page === 1} className="px-4 py-2 text-sm rounded-md border border-gray-300 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all">← Prev</button>
-//                       {Array.from({ length: maxPage }, (_, i) => i + 1).map((p) => (
-//                         <button key={p} onClick={() => setPage(p)} className={`px-4 py-2 text-sm rounded-md border transition-all ${page === p ? "bg-blue-500 text-white border-blue-500 font-semibold" : "bg-white border-gray-300 hover:bg-gray-100 text-gray-700"}`}>{p}</button>
-//                       ))}
-//                       <button onClick={() => setPage((p) => Math.min(p + 1, maxPage))} disabled={page === maxPage} className="px-4 py-2 text-sm rounded-md border border-gray-300 bg-white hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all">Next →</button>
-//                     </div>
-//                   )}
-//                 </>
-//               ) : (
-//                 <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-//                   <h3 className="text-lg font-medium text-gray-500">No Users Found</h3>
-//                 </div>
-//               )}
-//             </div>
-//           </div>
-//         </div>
-//       </main>
-//     </>
-//   );
-// };
-
-// export default Users;
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -119,14 +13,21 @@ import {
   ShieldCheck,
   AlertTriangle,
   X,
+  Crown,
+  Ban,
+  RotateCcw,
+  Gift,
 } from "lucide-react";
+import { axiosInstance } from "../lib/axios";
 import avatar from "../assets/avatar.jpg";
 import Header from "./Header";
 import {
   DeleteUser,
   fetchAllUsers,
   makeVendor,
-  updateUser, // NEW: add this thunk to adminSlice (see instructions)
+  updateUser,
+  setVendorPlan,
+  setVendorSuspended,
 } from "../store/slices/adminSlice";
 
 const PAGE_SIZE = 10;
@@ -205,6 +106,25 @@ const CONFIRM = {
       "A temporary password will be sent to their email. They can then log in to the vendor dashboard and add products.",
     confirmLabel: "Make vendor",
     busyLabel: "Sending email...",
+    confirmClass: "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500",
+  },
+  suspend: {
+    icon: Ban,
+    iconBg: "bg-amber-50 text-amber-600",
+    title: "Suspend this vendor?",
+    description:
+      "Their store and products will be hidden from shoppers and they can't add new products. You can reactivate them any time.",
+    confirmLabel: "Suspend vendor",
+    busyLabel: "Suspending...",
+    confirmClass: "bg-amber-600 hover:bg-amber-700 focus-visible:ring-amber-500",
+  },
+  reactivate: {
+    icon: RotateCcw,
+    iconBg: "bg-emerald-50 text-emerald-600",
+    title: "Reactivate this vendor?",
+    description: "Their store and products will be visible to shoppers again.",
+    confirmLabel: "Reactivate",
+    busyLabel: "Saving...",
     confirmClass: "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500",
   },
   delete: {
@@ -387,6 +307,137 @@ const EditModal = ({ user, busy, onCancel, onSave }) => {
   );
 };
 
+/* ---------- Plan modal (give a plan for free / move to Starter) ---------- */
+const PLAN_OPTIONS = [
+  { id: "starter", name: "Starter", desc: "Free · 10 products · 5% commission" },
+  { id: "growth", name: "Growth", desc: "200 products · 3% commission · analytics" },
+  { id: "pro", name: "Pro", desc: "Unlimited products · 1% commission" },
+];
+
+const PlanModal = ({ user, current, busy, onCancel, onSave }) => {
+  const [plan, setPlan] = useState(current?.plan || "starter");
+  const [months, setMonths] = useState(1);
+  const unchanged = plan === (current?.plan || "starter") && plan === "starter";
+
+  return (
+    <ModalShell labelId="us-plan-title" busy={busy} onClose={onCancel}>
+      <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h2 id="us-plan-title" className="text-lg font-semibold text-slate-900">Change vendor plan</h2>
+          <p className="text-sm text-slate-500">Give a plan for free, e.g. a promotion or a support gesture.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          aria-label="Close"
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="space-y-4 p-6">
+        <UserChip user={user} />
+        <fieldset className="space-y-2">
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">Plan</legend>
+          {PLAN_OPTIONS.map((p) => (
+            <label
+              key={p.id}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
+                plan === p.id ? "border-indigo-500 bg-indigo-50/60 ring-1 ring-indigo-500" : "border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <input
+                type="radio"
+                name="plan"
+                value={p.id}
+                checked={plan === p.id}
+                onChange={() => setPlan(p.id)}
+                className="accent-indigo-600"
+              />
+              <span className="flex-1">
+                <span className="block text-sm font-semibold text-slate-900">
+                  {p.name}
+                  {current?.plan === p.id && (
+                    <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      Current
+                    </span>
+                  )}
+                </span>
+                <span className="block text-xs text-slate-500">{p.desc}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {plan !== "starter" && (
+          <div>
+            <label htmlFor="us-months" className="mb-1.5 block text-sm font-medium text-slate-700">Duration</label>
+            <select
+              id="us-months"
+              value={months}
+              onChange={(e) => setMonths(Number(e.target.value))}
+              className={inputClass()}
+            >
+              {[1, 2, 3, 6, 12].map((m) => (
+                <option key={m} value={m}>
+                  {m} month{m > 1 ? "s" : ""} free
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {current?.source === "stripe" && current?.plan !== "starter" && (
+          <p className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+            <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+            This vendor pays by card. Changing the plan here stops their Stripe subscription.
+          </p>
+        )}
+      </div>
+      <div className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => onSave(plan, months)}
+          disabled={busy || unchanged}
+          className="inline-flex min-w-[130px] items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Crown size={16} aria-hidden="true" />}
+          {busy ? "Saving..." : "Save plan"}
+        </button>
+      </div>
+    </ModalShell>
+  );
+};
+
+const PLAN_PILL = {
+  starter: "bg-slate-100 text-slate-600",
+  growth: "bg-indigo-50 text-indigo-700",
+  pro: "bg-amber-50 text-amber-700",
+};
+
+const PlanBadge = ({ info }) => {
+  if (!info) return <span className="text-xs text-slate-400">—</span>;
+  const paid = info.plan !== "starter";
+  return (
+    <div className="flex flex-col gap-1">
+      <span className={`inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${PLAN_PILL[info.plan] || PLAN_PILL.starter}`}>
+        {info.source === "admin" && paid && <Gift size={12} aria-label="Given by admin" />}
+        {info.plan_name || "Starter"}
+      </span>
+      <span className="whitespace-nowrap text-[11px] text-slate-500">
+        {!paid ? "Free" : info.source === "admin" ? "Free (admin)" : `Paid · Rs ${Number(info.amount || 0).toLocaleString("en-PK")}`}
+      </span>
+    </div>
+  );
+};
+
 /* ---------- Small pieces ---------- */
 const ROLE_STYLE = {
   Vendor: ["bg-emerald-50 text-emerald-700", "bg-emerald-500"],
@@ -404,20 +455,26 @@ const RoleBadge = ({ role }) => {
   );
 };
 
-const IconAction = ({ label, onClick, tone, children }) => {
+const IconAction = ({ label, onClick, tone, children, showLabel = false }) => {
   const tones = {
     indigo: "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 focus-visible:ring-indigo-500",
     emerald: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 focus-visible:ring-emerald-500",
     red: "border-red-200 bg-red-50 text-red-700 hover:bg-red-100 focus-visible:ring-red-500",
+    amber: "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 focus-visible:ring-amber-500",
+    slate: "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400",
   };
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition active:scale-95 focus:outline-none focus-visible:ring-2 ${tones[tone]}`}
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border text-xs font-medium transition active:scale-95 focus:outline-none focus-visible:ring-2 ${
+        showLabel ? "px-2.5" : "w-8"
+      } ${tones[tone]}`}
     >
       {children}
-      {label}
+      {showLabel && <span>{label}</span>}
     </button>
   );
 };
@@ -428,6 +485,7 @@ const SkeletonRows = () =>
       <td className="px-5 py-4"><div className="us-pulse h-10 w-10 rounded-full bg-slate-200" /></td>
       <td className="px-5 py-4"><div className="us-pulse h-4 w-32 rounded bg-slate-200" /></td>
       <td className="px-5 py-4"><div className="us-pulse h-4 w-48 rounded bg-slate-200" /></td>
+      <td className="px-5 py-4"><div className="us-pulse h-6 w-16 rounded-full bg-slate-200" /></td>
       <td className="px-5 py-4"><div className="us-pulse h-6 w-16 rounded-full bg-slate-200" /></td>
       <td className="px-5 py-4"><div className="us-pulse h-4 w-24 rounded bg-slate-200" /></td>
       <td className="px-5 py-4"><div className="us-pulse h-8 w-48 rounded bg-slate-200" /></td>
@@ -445,6 +503,20 @@ const Users = () => {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
+  const [vendorInfo, setVendorInfo] = useState({}); // vendorId -> plan / suspended
+
+  const loadVendorInfo = async () => {
+    try {
+      const { data } = await axiosInstance.get("/subscription/admin/all");
+      setVendorInfo(Object.fromEntries((data.vendors || []).map((v) => [v.id, v])));
+    } catch {
+      /* plan column just shows "—" */
+    }
+  };
+
+  useEffect(() => {
+    loadVendorInfo();
+  }, []);
 
   useEffect(() => {
     dispatch(fetchAllUsers(page));
@@ -486,6 +558,9 @@ const Users = () => {
     run(async () => {
       if (modal.type === "vendor") {
         await dispatch(makeVendor(modal.user.id, page));
+      } else if (modal.type === "suspend" || modal.type === "reactivate") {
+        await dispatch(setVendorSuspended(modal.user.id, modal.type === "suspend"));
+        await loadVendorInfo();
       } else {
         if (totalUsers === PAGE_SIZE + 1) setMaxPage(1);
         await dispatch(DeleteUser(modal.user.id, page));
@@ -493,6 +568,11 @@ const Users = () => {
     });
 
   const handleSave = (values) => run(() => dispatch(updateUser(modal.user.id, values, page)));
+  const handlePlanSave = (plan, months) =>
+    run(async () => {
+      await dispatch(setVendorPlan(modal.user.id, plan, months));
+      await loadVendorInfo();
+    });
 
   const hasUsers = users && users.length > 0;
   const filtering = query.trim() !== "" || roleFilter !== "All";
@@ -568,7 +648,7 @@ const Users = () => {
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    {["Avatar", "Name", "Email", "Role", "Registered on", "Actions"].map((h) => (
+                    {["Avatar", "Name", "Email", "Role", "Plan", "Registered on", "Actions"].map((h) => (
                       <th key={h} scope="col" className="px-5 py-3 font-medium">{h}</th>
                     ))}
                   </tr>
@@ -578,7 +658,7 @@ const Users = () => {
                     <SkeletonRows />
                   ) : visibleUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
+                      <td colSpan={7} className="px-5 py-12 text-center text-slate-500">
                         No users match your search on this page.
                         {filtering && (
                           <button
@@ -606,13 +686,29 @@ const Users = () => {
                         </td>
                         <td className="whitespace-nowrap px-5 py-3 font-medium text-slate-900">{user?.name}</td>
                         <td className="px-5 py-3 text-slate-600">{user?.email}</td>
-                        <td className="px-5 py-3"><RoleBadge role={user?.role} /></td>
+                        <td className="px-5 py-3">
+                          <div className="flex flex-col gap-1">
+                            <RoleBadge role={user?.role} />
+                            {vendorInfo[user.id]?.is_suspended && (
+                              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
+                                <Ban size={11} aria-hidden="true" /> Suspended
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3">
+                          {user?.role === "Vendor" ? (
+                            <PlanBadge info={vendorInfo[user.id]} />
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
+                        </td>
                         <td className="whitespace-nowrap px-5 py-3 text-slate-600">
                           {formatDate(user?.createdAt || user?.created_at)}
                         </td>
                         <td className="px-5 py-3">
-                          <div className="flex flex-wrap gap-2">
-                            <IconAction tone="indigo" label="Edit" onClick={() => setModal({ type: "edit", user })}>
+                          <div className="flex flex-nowrap items-center gap-1.5">
+                            <IconAction tone="indigo" label="Edit" showLabel onClick={() => setModal({ type: "edit", user })}>
                               <Pencil size={15} aria-hidden="true" />
                             </IconAction>
                             {/* {user?.role === "User" && (
@@ -620,8 +716,23 @@ const Users = () => {
                                 <Store size={15} aria-hidden="true" />
                               </IconAction>
                             )} */}
+                            {user?.role === "Vendor" && (
+                              <IconAction tone="slate" label="Change plan" onClick={() => setModal({ type: "plan", user })}>
+                                <Crown size={15} aria-hidden="true" />
+                              </IconAction>
+                            )}
+                            {user?.role === "Vendor" &&
+                              (vendorInfo[user.id]?.is_suspended ? (
+                                <IconAction tone="emerald" label="Reactivate vendor" onClick={() => setModal({ type: "reactivate", user })}>
+                                  <RotateCcw size={15} aria-hidden="true" />
+                                </IconAction>
+                              ) : (
+                                <IconAction tone="amber" label="Suspend vendor" onClick={() => setModal({ type: "suspend", user })}>
+                                  <Ban size={15} aria-hidden="true" />
+                                </IconAction>
+                              ))}
                             {user?.role !== "Admin" && (
-                              <IconAction tone="red" label="Delete" onClick={() => setModal({ type: "delete", user })}>
+                              <IconAction tone="red" label="Delete user" onClick={() => setModal({ type: "delete", user })}>
                                 <Trash2 size={15} aria-hidden="true" />
                               </IconAction>
                             )}
@@ -686,7 +797,16 @@ const Users = () => {
       {modal?.type === "edit" && (
         <EditModal user={modal.user} busy={busy} onCancel={closeModal} onSave={handleSave} />
       )}
-      {modal && modal.type !== "edit" && (
+      {modal?.type === "plan" && (
+        <PlanModal
+          user={modal.user}
+          current={vendorInfo[modal.user.id]}
+          busy={busy}
+          onCancel={closeModal}
+          onSave={handlePlanSave}
+        />
+      )}
+      {modal && modal.type !== "edit" && modal.type !== "plan" && (
         <ConfirmModal type={modal.type} user={modal.user} busy={busy} onCancel={closeModal} onConfirm={handleConfirm} />
       )}
     </main>

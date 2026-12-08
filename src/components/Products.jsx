@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { LoaderCircle, Plus } from "lucide-react";
+import { LoaderCircle, Plus, Store, Star, Pencil, Trash2, Package } from "lucide-react";
 import CreateProductModal from "../modals/CreateProductModal";
 import { useDispatch, useSelector } from "react-redux";
 import Header from "./Header";
@@ -47,9 +47,18 @@ const Products = () => {
       <main className="p-[10px] pl-[10px] w-full">
         <div className="flex-1 md:p-6">
           <Header />
-          <h1 className="text-2xl font-bold">All Products</h1>
-          <p className="text-sm text-gray-600 mb-6">Manage All Your Product</p>
-          <div className="p-4 sm:p-8 bg-gray-50 min-h-screen">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold text-slate-900">All products</h1>
+              <p className="mt-1 text-sm text-slate-500">Every product on the marketplace, with the store that sells it.</p>
+            </div>
+            {totalProduct !== undefined && (
+              <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">
+                {Number(totalProduct).toLocaleString("en-PK")} total
+              </span>
+            )}
+          </div>
+          <div className="min-h-screen">
             <div
               className={`overflow-x-auto rounded-lg ${fetchingProduct ? "p-10" : product && product.length > 0 ? "shadow-lg" : ""}`}
             >
@@ -59,16 +68,17 @@ const Products = () => {
                 </div>
               ) : product && product.length > 0 ? (
                 <>
-                  <table className="min-w-full bg-white border border-gray-200 rounded-lg overflow-hidden">
-                    <thead className="bg-blue-100 text-gray-700">
+                  <table className="min-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm">
+                    <thead className="bg-slate-50 text-left text-slate-600">
                       <tr>
-                        <th className="py-3 px-4 text-left">Image</th>
-                        <th className="py-3 px-4 text-left">Title</th>
-                        <th className="py-3 px-4 text-left">Category</th>
-                        <th className="py-3 px-4 text-left">Price</th>
-                        <th className="py-3 px-4 text-left">Stock</th>
-                        <th className="py-3 px-4 text-left">Ratings</th>
-                        <th className="py-3 px-4 text-left">Action</th>
+                        <th className="px-4 py-3 font-medium">Image</th>
+                        <th className="px-4 py-3 font-medium">Title</th>
+                        <th className="px-4 py-3 font-medium">Sold by</th>
+                        <th className="px-4 py-3 font-medium">Category</th>
+                        <th className="px-4 py-3 font-medium">Price</th>
+                        <th className="px-4 py-3 font-medium">Stock</th>
+                        <th className="px-4 py-3 font-medium">Rating</th>
+                        <th className="px-4 py-3 font-medium">Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -79,32 +89,61 @@ const Products = () => {
                               dispatch(toggleViewProductModalOpened()));
                           }}
                           key={product.id || index}
-                          className="border-t hover:bg-gray-50 transition-colors"
+                          className="cursor-pointer border-t border-slate-100 transition-colors hover:bg-slate-50/80"
                         >
                           <td className="py-3 px-4">
-                            <img
-                              className="w-10 h-10 rounded-md object-cover"
-                              src={product?.images[0]?.url}
-                              alt={product?.name}
-                            />
+                            {product?.images?.[0]?.url ? (
+                              <img
+                                className="h-10 w-10 rounded-lg object-cover ring-1 ring-slate-200"
+                                src={product.images[0].url}
+                                alt={product?.name}
+                              />
+                            ) : (
+                              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                                <Package size={18} aria-hidden="true" />
+                              </div>
+                            )}
                           </td>
-                          <td className="px-3 py-4">{product?.name}</td>
-                          <td className="px-3 py-4">{product?.category}</td>
-                          <td className="px-3 py-4">{product?.price}</td>
-                          <td className="px-3 py-4">{product?.stock}</td>
-                          <td className="px-3 py-4 text-yellow-500">
-                            {product?.ratings}
+                          <td className="max-w-[220px] truncate px-4 py-3 font-medium text-slate-900">{product?.name}</td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center gap-1.5 text-slate-700">
+                              <Store size={14} className="text-slate-400" aria-hidden="true" />
+                              {product?.seller_role === "Vendor" ? product?.store_name : "Shop Mate"}
+                            </span>
                           </td>
-                          <td className="px-4 py-3 flex gap-2">
+                          <td className="px-4 py-3 text-slate-600">{product?.category}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                            Rs {Number(product?.price || 0).toLocaleString("en-PK")}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                Number(product?.stock) === 0
+                                  ? "bg-red-50 text-red-700"
+                                  : Number(product?.stock) <= 5
+                                    ? "bg-amber-50 text-amber-700"
+                                    : "bg-emerald-50 text-emerald-700"
+                              }`}
+                            >
+                              {product?.stock}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center gap-1 text-slate-700">
+                              <Star size={14} className="fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                              {Number(product?.ratings || 0).toFixed(1)}
+                            </span>
+                          </td>
+                          <td className="flex gap-2 px-4 py-3">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 (setSelectedProduct(product),
                                   dispatch(toggleUpdateProductModalOpened()));
                               }}
-                              className="text-white rounded-md cursor-pointer px-3 py-2 font-semibold bg-blue-gradient"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100"
                             >
-                              Update
+                              <Pencil size={15} aria-hidden="true" /> Update
                             </button>
                             <button
                               onClick={(e) => {
@@ -112,14 +151,14 @@ const Products = () => {
                                 setSelectedProduct(product);
                                 dispatch(DeleteNewProduct(product.id, page));
                               }}
-                              className="text-white bg-red-gradient rounded-md cursor-pointer px-3 py-2 font-semibold flex items-center justify-center gap-2 min-w-[100px]"
+                              className="inline-flex min-w-[96px] items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-100"
                             >
                               {selectedProduct?.id === product.id && loading ? (
-                                <>
-                                  <LoaderCircle className="w-6 h-6 animate-spin" />
-                                </>
+                                <LoaderCircle className="h-5 w-5 animate-spin" />
                               ) : (
-                                "Delete..."
+                                <>
+                                  <Trash2 size={15} aria-hidden="true" /> Delete
+                                </>
                               )}
                             </button>
                           </td>

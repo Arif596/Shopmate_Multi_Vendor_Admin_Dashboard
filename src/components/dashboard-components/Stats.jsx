@@ -7,6 +7,7 @@ import {
   DollarSign,
   BarChart3,
   ChevronRight,
+  Landmark,
 } from "lucide-react";
 import { formatNumber } from "../../lib/helper";
 import { toggleComponent } from "../../store/slices/extraSlice";
@@ -87,7 +88,7 @@ const StatCard = ({ stat, index, onNavigate }) => {
 
         {isClickable && (
           <span className="flex items-center text-xs font-medium text-slate-400 transition-colors group-hover:text-indigo-600">
-            View users
+            {stat.linkLabel || "View users"}
             <ChevronRight
               className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -135,6 +136,7 @@ const Stats = () => {
     totalRevinueAllTime,
     todayRevinueResult,
     yesterdayRevinueResult,
+    earnings,
   } = useSelector((state) => state.admin);
 
   const revenueChange = useMemo(() => {
@@ -151,6 +153,8 @@ const Stats = () => {
       label: `${change >= 0 ? "+" : ""}${change.toFixed(2)}% vs yesterday`,
     };
   }, [todayRevinueResult, yesterdayRevinueResult]);
+
+  const platformChange = earnings?.summary?.thisMonth?.change;
 
   const stats = [
     {
@@ -181,6 +185,24 @@ const Stats = () => {
       iconBg: "bg-emerald-50",
       iconColor: "text-emerald-600",
     },
+    {
+      title: "Platform earnings",
+      rawValue: Number(earnings?.summary?.thisMonth?.total) || 0,
+      format: (v) => formatNumber(v),
+      change:
+        platformChange === null || platformChange === undefined
+          ? null
+          : {
+              positive: platformChange >= 0,
+              label: `${platformChange >= 0 ? "+" : ""}${platformChange}% vs last month`,
+            },
+      hint: "This month · fees + commission",
+      icon: Landmark,
+      iconBg: "bg-indigo-50",
+      iconColor: "text-indigo-600",
+      target: "Subscriptions",
+      linkLabel: "Plans",
+    },
   ];
 
   const handleNavigate = (target) => dispatch(toggleComponent(target));
@@ -198,7 +220,7 @@ const Stats = () => {
         }
       `}</style>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat, index) => (
           <StatCard
             key={stat.title}
